@@ -1,0 +1,10 @@
+{
+  "name": "uphold",
+  "owner": {
+    "name": "Uphold"
+  },
+  "metadata": {
+    "description": "Uphold plugins and skills for AI agents"
+  },
+  "plugins": []
+}
