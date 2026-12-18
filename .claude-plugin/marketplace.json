@@ -6,5 +6,20 @@
   "metadata": {
     "description": "Uphold plugins and skills for AI agents"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "enterprise-api-mcp",
+      "description": "Uphold Enterprise API for Claude: sandbox automation (create users, complete KYC, fund accounts, trade) and offline API documentation, with skills that ground answers in the docs. The documentation works out of the box. Sandbox actions need credentials: ask Claude to \"set up Uphold Enterprise API\" and it walks you through creating ~/.config/uphold-enterprise-api-mcp/config.json. Requires Node.js 24 or newer.",
+      "category": "development",
+      "keywords": [
+        "mcp",
+        "model-context-protocol",
+        "uphold",
+        "sandbox",
+        "kyc",
+        "fintech"
+      ],
+      "source": "./plugins/enterprise-api-mcp"
+    }
+  ]
 }
