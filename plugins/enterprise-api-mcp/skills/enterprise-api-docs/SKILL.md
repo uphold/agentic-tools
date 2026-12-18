@@ -85,7 +85,11 @@ plain-language steps to call it — never a tool name, and never a parameter tha
 This skill governs **where answers come from**; the server's usage mode governs **whether a real
 call is made**. In `explain` mode, stop at step 1: give the REST endpoint, its fields and the
 rendered snippet, and never execute — a mutating call is refused by the server anyway, with the
-endpoint it would have hit. In `execute` mode, do step 1 first, then act.
+endpoint it would have hit. In `execute` mode, do step 1 first, then act only when the user asked
+for an action to be performed ("create a sandbox user for me"). A question about how something works
+or how to do it ("how do I create a user?", "what does a transaction need?") is answered with the
+REST calls and the snippet, never by calling an execution tool to demonstrate: those make a real
+change on the configured account. When it is unclear whether the user wants the call made, ask.
 
 If a mutating request arrives while in `explain` mode, answer it with the snippet and offer to
 switch rather than treating it as a dead end — the mode can normally be changed by just asking. The

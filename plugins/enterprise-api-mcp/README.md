@@ -39,7 +39,7 @@ Add the server to your client's MCP configuration. The server is published on np
     "mcpServers": {
         "uphold-enterprise-api-mcp": {
             "command": "npx",
-            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.3"]
+            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.4"]
         }
     }
 }
@@ -53,7 +53,7 @@ VS Code (`.vscode/mcp.json`, or **MCP: Open User Configuration**) uses `servers`
         "uphold-enterprise-api-mcp": {
             "type": "stdio",
             "command": "npx",
-            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.3"]
+            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.4"]
         }
     }
 }
@@ -64,7 +64,7 @@ Codex (`~/.codex/config.toml`) uses TOML:
 ```toml
 [mcp_servers.uphold-enterprise-api-mcp]
 command = "npx"
-args = ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.3"]
+args = ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.4"]
 ```
 
 The version is pinned on purpose: the server reads your client secret, so a floating tag could run an unreviewed
@@ -91,7 +91,15 @@ client cannot find Node 24 or newer, configure the server's `PATH` to start with
 Credentials are never entered in the chat or in the plugin settings. They live in a file on your machine:
 
 1. Ask Claude: "set up Uphold Enterprise API". The setup skill checks which profiles exist.
-2. Create `~/.config/uphold-enterprise-api-mcp/config.json`:
+2. Create the file readable only by you, before any secret goes into it. On macOS and Linux:
+
+    ```sh
+    mkdir -p -m 700 ~/.config/uphold-enterprise-api-mcp
+    (umask 077 && touch ~/.config/uphold-enterprise-api-mcp/config.json)
+    chmod 600 ~/.config/uphold-enterprise-api-mcp/config.json
+    ```
+
+3. Open `~/.config/uphold-enterprise-api-mcp/config.json` in your editor and fill it in:
 
     ```json
     {
@@ -109,9 +117,8 @@ Credentials are never entered in the chat or in the plugin settings. They live i
     }
     ```
 
-3. Run `chmod 600` on the file, then restart the server: in Claude Code run `/mcp` and reconnect; in the desktop app,
-   quit and reopen it.
-4. Ask Claude to list your profiles. The `default` profile should appear with both of its APIs, `core` and `onOffRamp`.
+4. Restart the server: in Claude Code run `/mcp` and reconnect; in the desktop app, quit and reopen it.
+5. Ask Claude to list your profiles. The `default` profile should appear with both of its APIs, `core` and `onOffRamp`.
 
 ### Fields
 
