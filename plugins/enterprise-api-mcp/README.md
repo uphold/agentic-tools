@@ -19,8 +19,9 @@ claude plugin install enterprise-api-mcp@uphold
 
 ### The Claude desktop app
 
-The app has no `claude` command. Open the plugin browser, add the Uphold marketplace (`uphold/agentic-tools`) if it is
-not listed, and install **Uphold Enterprise API**.
+Open **Customize > Plugins**, add the marketplace from GitHub (`uphold/agentic-tools`)
+if it is not listed, and install **Uphold Enterprise API**. If no Uphold Enterprise API tools appear after you quit and
+reopen the app, add the server with the `mcpServers` entry under "Any MCP client" below instead.
 
 ### Skills only (`skills.sh`, Codex)
 
@@ -39,7 +40,7 @@ Add the server to your client's MCP configuration. The server is published on np
     "mcpServers": {
         "uphold-enterprise-api-mcp": {
             "command": "npx",
-            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.3"]
+            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.4"]
         }
     }
 }
@@ -53,7 +54,7 @@ VS Code (`.vscode/mcp.json`, or **MCP: Open User Configuration**) uses `servers`
         "uphold-enterprise-api-mcp": {
             "type": "stdio",
             "command": "npx",
-            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.3"]
+            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.4"]
         }
     }
 }
@@ -64,13 +65,27 @@ Codex (`~/.codex/config.toml`) uses TOML:
 ```toml
 [mcp_servers.uphold-enterprise-api-mcp]
 command = "npx"
-args = ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.3"]
+args = ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.4"]
 ```
 
 The version is pinned on purpose: the server reads your client secret, so a floating tag could run an unreviewed
 prerelease. Change it deliberately when you upgrade. Desktop clients often do not inherit your shell's `PATH`: if the
 client cannot find Node 24 or newer, configure the server's `PATH` to start with the directory containing the
 `node` and `npx` binaries for Node 24 or newer. On Unix-like systems, an absolute `npx` path alone still resolves `node` from `PATH`.
+
+## Update
+
+A new release does not reach you on its own: update deliberately, then restart the server.
+
+- **Claude Code:** run `claude plugin marketplace update uphold`, then `claude plugin update enterprise-api-mcp@uphold`,
+  and start a new session (or run `/mcp` and reconnect).
+- **The Claude desktop app:** update **Uphold Enterprise API** in **Customize > Plugins**, then quit and reopen the app.
+- **Any other MCP client:** change the pinned version in your MCP configuration and restart the client. The versions are
+  listed in the **Versions** tab of the npm page. Prereleases such as `1.0.0-beta.4` are published under the `beta`
+  tag, so the version npm shows as `latest` can be older than the newest release.
+- **Skills only:** run `npx skills update`.
+
+What changed in each release is in `CHANGELOG.md` of the package.
 
 ## What you get
 
@@ -91,7 +106,15 @@ client cannot find Node 24 or newer, configure the server's `PATH` to start with
 Credentials are never entered in the chat or in the plugin settings. They live in a file on your machine:
 
 1. Ask Claude: "set up Uphold Enterprise API". The setup skill checks which profiles exist.
-2. Create `~/.config/uphold-enterprise-api-mcp/config.json`:
+2. Create the file readable only by you, before any secret goes into it. On macOS and Linux:
+
+    ```sh
+    mkdir -p -m 700 ~/.config/uphold-enterprise-api-mcp
+    (umask 077 && touch ~/.config/uphold-enterprise-api-mcp/config.json)
+    chmod 600 ~/.config/uphold-enterprise-api-mcp/config.json
+    ```
+
+3. Open `~/.config/uphold-enterprise-api-mcp/config.json` in your editor and fill it in:
 
     ```json
     {
@@ -109,9 +132,8 @@ Credentials are never entered in the chat or in the plugin settings. They live i
     }
     ```
 
-3. Run `chmod 600` on the file, then restart the server: in Claude Code run `/mcp` and reconnect; in the desktop app,
-   quit and reopen it.
-4. Ask Claude to list your profiles. The `default` profile should appear with both of its APIs, `core` and `onOffRamp`.
+4. Restart the server: in Claude Code run `/mcp` and reconnect; in the desktop app, quit and reopen it.
+5. Ask Claude to list your profiles. The `default` profile should appear with both of its APIs, `core` and `onOffRamp`.
 
 ### Fields
 
@@ -129,8 +151,9 @@ at least one API block, and client credentials need a `core` block, because the 
 
 Add more profiles under `profiles` (for example `live`). Any request can name one, so one prompt can target another
 environment. A request that names no profile uses the profile called `default`, so name the profile in the request
-("list assets on `live`"), or rename or copy the profile you use most to `default`. The plugin starts the server
-without your shell's environment, so `UPHOLD_PROFILE` does not reach it.
+("list assets on `live`"), or rename or copy the profile you use most to `default`. Do not rely on `UPHOLD_PROFILE`
+with the plugin: its server entry does not set it, so it reaches the server only when Claude was started from a shell
+that exports it, and never from the desktop app.
 
 A profile with a mistake (a `url` that is not `https` or does not end in its API's segment, missing auth, or an unknown
 key such as a misspelt field) is disabled on its own, and the other profiles still load. Ask Claude to list your
@@ -179,7 +202,12 @@ package.
 - **`Unknown profile`**: the name in the request does not match a profile. Ask Claude to list your profiles to see the valid names, then name one in the request, or rename or copy one to `default` in `config.json` and restart.
 - **A profile is missing or shows an error**: that profile has a mistake in `config.json`, and the error says which. The
   other profiles keep working. Fix the field and restart.
-- **The server does not appear**: check that Node 24 or newer is on the path the app uses, then restart the app.
+- **The server does not appear, or shows `Failed to connect`**: run the server's command in a terminal,
+  `npx -y @uphold/enterprise-api-mcp@<version>` with the version your plugin or MCP configuration pins, to see the real
+  error. The usual causes are a Node older than 24 on the path the app uses, and an npm setting that refuses packages
+  published too recently (`min-release-age` or `before` in your `.npmrc`): npm then answers `ETARGET` / `No matching
+  version found`. Wait until the release is old enough for that setting rather than turning it off, then restart the
+  app.
 - **A profile says it uses the old config format**: see "Migrating the config" above.
 - **Calls return 401**: the client ID or secret is wrong, or the token expired. Check the values in `config.json`.
 
