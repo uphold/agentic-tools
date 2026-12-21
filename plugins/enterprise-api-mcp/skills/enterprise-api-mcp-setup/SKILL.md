@@ -44,10 +44,10 @@ the client's MCP configuration or its server list (in Claude Code, `/mcp`).
   offer the plugin, or no tools from it appear after the app is reopened, add the server as an MCP server with the
   configuration for Cursor and Claude Desktop below.
 - **Any other MCP client** (Cursor, VS Code, Codex and so on): add the server to the client's MCP configuration. The
-  package is `@uphold/enterprise-api-mcp` on npm; the user takes the newest version from the **Versions** tab of its
-  npm page and pins it exactly, never a floating tag such as `latest` or `beta`, because the server reads their client
-  secret. Prereleases are published under the `beta` tag, so the version npm shows as `latest` can be older than the
-  newest release. The file and its shape depend on the
+  package is `@uphold/enterprise-api-mcp` on npm; the user takes the newest stable version, the one its npm page shows
+  as `latest`, and pins it exactly, never a floating tag such as `latest` or `beta`, because the server reads their
+  client secret. Prereleases are published under their identifier tag (for example, `alpha` or `beta`): pin one only when the user asks for it. The file and
+  its shape depend on the
   client, so use the one that matches:
 
     - Cursor and Claude Desktop, `mcpServers` in JSON:
@@ -200,8 +200,9 @@ When the server never starts (in Claude Code, `/mcp` shows `Failed to connect` a
 the server's command in a terminal, `npx -y @uphold/enterprise-api-mcp@<version>` with the version their plugin or
 configuration pins, and read the error with them. An npm `ETARGET` / `No matching version found` error with a date in
 it means their npm refuses packages published too recently (`min-release-age` or `before` in `.npmrc`). That setting
-protects them: do not tell them to turn it off. They wait until the release is old enough, or ask whoever manages the
-setting.
+protects them: do not tell them to turn it off. With `min-release-age`, they wait until the release is old enough. With
+`before`, the cutoff is a fixed date and waiting does not help: they ask whoever manages the setting for an approved
+version or a later cutoff.
 
 To update, the user changes the version deliberately: in Claude Code, `claude plugin marketplace update uphold`, then
 `claude plugin update enterprise-api-mcp@uphold`; in the desktop app, **Customize > Plugins**; in any other client, the

@@ -40,7 +40,7 @@ Add the server to your client's MCP configuration. The server is published on np
     "mcpServers": {
         "uphold-enterprise-api-mcp": {
             "command": "npx",
-            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.4"]
+            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0"]
         }
     }
 }
@@ -54,7 +54,7 @@ VS Code (`.vscode/mcp.json`, or **MCP: Open User Configuration**) uses `servers`
         "uphold-enterprise-api-mcp": {
             "type": "stdio",
             "command": "npx",
-            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.4"]
+            "args": ["-y", "@uphold/enterprise-api-mcp@1.0.0"]
         }
     }
 }
@@ -65,7 +65,7 @@ Codex (`~/.codex/config.toml`) uses TOML:
 ```toml
 [mcp_servers.uphold-enterprise-api-mcp]
 command = "npx"
-args = ["-y", "@uphold/enterprise-api-mcp@1.0.0-beta.4"]
+args = ["-y", "@uphold/enterprise-api-mcp@1.0.0"]
 ```
 
 The version is pinned on purpose: the server reads your client secret, so a floating tag could run an unreviewed
@@ -81,8 +81,8 @@ A new release does not reach you on its own: update deliberately, then restart t
   and start a new session (or run `/mcp` and reconnect).
 - **The Claude desktop app:** update **Uphold Enterprise API** in **Customize > Plugins**, then quit and reopen the app.
 - **Any other MCP client:** change the pinned version in your MCP configuration and restart the client. The versions are
-  listed in the **Versions** tab of the npm page. Prereleases such as `1.0.0-beta.4` are published under the `beta`
-  tag, so the version npm shows as `latest` can be older than the newest release.
+  listed in the **Versions** tab of the npm page. Stable releases are published under the `latest` tag; prereleases are
+  published under their identifier tag (for example, `alpha` or `beta`), so pin one only on purpose.
 - **Skills only:** run `npx skills update`.
 
 What changed in each release is in `CHANGELOG.md` of the package.
@@ -206,8 +206,9 @@ package.
   `npx -y @uphold/enterprise-api-mcp@<version>` with the version your plugin or MCP configuration pins, to see the real
   error. The usual causes are a Node older than 24 on the path the app uses, and an npm setting that refuses packages
   published too recently (`min-release-age` or `before` in your `.npmrc`): npm then answers `ETARGET` / `No matching
-  version found`. Wait until the release is old enough for that setting rather than turning it off, then restart the
-  app.
+  version found`. Do not turn the setting off. With `min-release-age`, wait until the release is old enough, then
+  restart the app. With `before`, the cutoff is a fixed date, so waiting does not help: ask whoever manages the setting
+  for an approved version or a later cutoff.
 - **A profile says it uses the old config format**: see "Migrating the config" above.
 - **Calls return 401**: the client ID or secret is wrong, or the token expired. Check the values in `config.json`.
 
