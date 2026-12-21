@@ -39,12 +39,15 @@ the client's MCP configuration or its server list (in Claude Code, `/mcp`).
 
 - **Claude Code:** install the plugin, which starts the server for them. In a terminal, run
   `claude plugin marketplace add uphold/agentic-tools`, then `claude plugin install enterprise-api-mcp@uphold`.
-- **The Claude desktop app:** it has no `claude` command. In the app, open the plugin browser, add the Uphold marketplace
-  (`uphold/agentic-tools`) if it is not listed, and install **Uphold Enterprise API**. If the app does not offer the
-  plugin, add the server as an MCP server with the configuration for Cursor and Claude Desktop below.
+- **The Claude desktop app:** it has no `claude` command. In the app, open **Customize > Plugins**, add the marketplace
+  from GitHub (`uphold/agentic-tools`) if it is not listed, and install **Uphold Enterprise API**. If the app does not
+  offer the plugin, or no tools from it appear after the app is reopened, add the server as an MCP server with the
+  configuration for Cursor and Claude Desktop below.
 - **Any other MCP client** (Cursor, VS Code, Codex and so on): add the server to the client's MCP configuration. The
-  package is `@uphold/enterprise-api-mcp` on npm; the user takes the exact version from its npm page and pins it, never a
-  floating tag such as `latest`, because the server reads their client secret. The file and its shape depend on the
+  package is `@uphold/enterprise-api-mcp` on npm; the user takes the newest version from the **Versions** tab of its
+  npm page and pins it exactly, never a floating tag such as `latest` or `beta`, because the server reads their client
+  secret. Prereleases are published under the `beta` tag, so the version npm shows as `latest` can be older than the
+  newest release. The file and its shape depend on the
   client, so use the one that matches:
 
     - Cursor and Claude Desktop, `mcpServers` in JSON:
@@ -93,9 +96,9 @@ Call `list_profiles` (never show this name to the user). It needs no credentials
   `readOnly`. If the user only wanted to know their profiles, stop here.
   If it says the active name is not configured (`activeConfigured` is false) and `disabled` has no entry for that
   name, the other profiles are fine: tell the user to name one of the listed profiles in the request, or to rename or
-  copy one of them to `default` in `config.json`. Do not suggest `UPHOLD_PROFILE`: the plugin starts the server without
-  the user's shell environment, so it only works when the user starts the server themselves with it set. Do not send
-  them to step 2 for this.
+  copy one of them to `default` in `config.json`. Do not suggest `UPHOLD_PROFILE`: the plugin's server entry does not
+  set it, so it reaches the server only when the client was started from a shell that exports it, and never from the
+  desktop app. Do not send them to step 2 for this.
   If the active name is in `disabled`, it is configured but broken: do not suggest renaming another profile. Go to the
   next bullet and fix the field the `disabled` entry names.
 - A profile listed with an error is disabled; every other profile still works. Read the error to the user (it names the
@@ -109,8 +112,18 @@ Call `list_profiles` (never show this name to the user). It needs no credentials
 ## 2. Create `config.json`
 
 The file is `~/.config/uphold-enterprise-api-mcp/config.json`, unless the user starts the server
-with `UPHOLD_CONFIG_FILE` pointing somewhere else. Show this template and have the user save it
-there and fill in their own values:
+with `UPHOLD_CONFIG_FILE` pointing somewhere else. On macOS and Linux, have the user create the file readable only by
+them first, before any secret goes into it, so no other user of the machine can read it in between (adjust the path when
+`UPHOLD_CONFIG_FILE` is set):
+
+```sh
+mkdir -p -m 700 ~/.config/uphold-enterprise-api-mcp
+(umask 077 && touch ~/.config/uphold-enterprise-api-mcp/config.json)
+chmod 600 ~/.config/uphold-enterprise-api-mcp/config.json
+```
+
+The `chmod` also covers a file that existed already. Then show this template and have the user open the file in their
+editor, paste it and fill in their own values:
 
 ```json
 {
@@ -161,7 +174,8 @@ Explain only what they need:
   read-only key (`readonly`, `read_only`) disables its profile, and at the top level it stops the whole file, as do invalid
   JSON and a top-level `shared`. Keys starting with `_` are comments and are ignored, inside `auth`, `core` and `onOffRamp`
   too.
-- On macOS and Linux run `chmod 600` on the file, because the server warns when others can read it.
+- On macOS and Linux the file stays `600` (the commands above set it), because the server warns when others can read it.
+  Never suggest saving secrets first and running `chmod` afterwards.
 
 If the user does not have sandbox credentials, answer with the `enterprise-api-docs` skill rather
 than from memory.
@@ -181,6 +195,17 @@ If it still fails, read the error text rather than guessing. The usual causes ar
 `core` or `onOffRamp` `url` that is not `https` or does not end in `/core` or `/on-off-ramp`, a misplaced or misspelt
 `readOnly` key (it goes inside the profile, spelt `readOnly`), a file still in the old format (see "Migrating the
 config"), or a `node` older than 24 on the `PATH` the app uses (desktop apps often do not inherit the shell `PATH`).
+
+When the server never starts (in Claude Code, `/mcp` shows `Failed to connect` and no tools appear), have the user run
+the server's command in a terminal, `npx -y @uphold/enterprise-api-mcp@<version>` with the version their plugin or
+configuration pins, and read the error with them. An npm `ETARGET` / `No matching version found` error with a date in
+it means their npm refuses packages published too recently (`min-release-age` or `before` in `.npmrc`). That setting
+protects them: do not tell them to turn it off. They wait until the release is old enough, or ask whoever manages the
+setting.
+
+To update, the user changes the version deliberately: in Claude Code, `claude plugin marketplace update uphold`, then
+`claude plugin update enterprise-api-mcp@uphold`; in the desktop app, **Customize > Plugins**; in any other client, the
+pinned version in its MCP configuration. Then restart as above.
 
 ## Migrating the config
 
@@ -206,8 +231,10 @@ a profile with `clientId`, `clientSecret`, `bearerToken` or `userIp` directly in
 
 1. Read the old file's structure only: the keys, the hosts and which profile has which auth fields. Never echo a secret
    back into the conversation, and do not quote the old file. Do not `cat` or `Read` it. This `jq` program prints the
-   shape of the file and never an input string: urls are cut to scheme and host (no user info, path or query),
-   `environment` becomes `sandbox` (that exact value) or `guarded` (any other value or type: the old server treated any
+   shape of the file and never an input string: a url on an `uphold.com` host or a loopback host (`localhost`,
+   `127.0.0.1`, `[::1]`) is cut to scheme, host and port (no user info, path or query); any other url becomes
+   `other sandbox host` (a dot-separated part of its host is `sandbox`) or `other host`, so a value pasted into the wrong
+   field never reaches the chat; `environment` becomes `sandbox` (that exact value) or `guarded` (any other value or type: the old server treated any
    other string as production and disabled a profile whose value was not a string, so it migrates to `readOnly: true`),
    and every other field becomes `set`, `empty` or its
    JSON type. The whole projection is inside one `try`, so a value of an unexpected type (a string where `profiles` should
@@ -216,7 +243,11 @@ a profile with `clientId`, `clientSecret`, `bearerToken` or `userIp` directly in
    last argument:
 
     ```sh
-    jq 'def origin: (capture("^(?<s>https?://)(?:[^/?#]*@)?(?<h>\\[[0-9A-Fa-f:]+\\]|[A-Za-z0-9.-]+)(?::(?<p>[0-9]+))?/?$") | .s + .h + (if .p then ":" + .p else "" end)) // "invalid";
+    jq 'def origin: (capture("^(?<s>https?://)(?:[^/?#]*@)?(?<h>\\[[0-9A-Fa-f:]+\\]|[A-Za-z0-9.-]+)(?::(?<p>[0-9]+))?/?$")
+            | (.h | ascii_downcase) as $h
+            | if ($h | test("^(localhost|127\\.0\\.0\\.1|\\[::1\\])$|(^|\\.)uphold\\.com$")) then .s + $h + (if .p then ":" + .p else "" end)
+              elif ($h | split(".") | any(.[]; . == "sandbox")) then "other sandbox host"
+              else "other host" end) // "invalid";
         def marker: if . == "sandbox" then "sandbox" else "guarded" end;
         def kind: if type == "string" then (if . == "" then "empty" else "set" end) else type end;
         def shape: if type == "object" then with_entries(
@@ -227,23 +258,26 @@ a profile with `clientId`, `clientSecret`, `bearerToken` or `userIp` directly in
         catch "unexpected structure"' ~/.config/uphold-enterprise-api-mcp/config.json 2>/dev/null
     ```
 
-    If `jq` is missing, it prints nothing or `unexpected structure`, the file is not valid JSON or you cannot read it, ask the user to describe the profiles and their
-    hosts instead, which auth fields (`clientId`, `clientSecret`, `bearerToken`) `shared` and each profile set (the
+    If `jq` is missing, it prints nothing or `unexpected structure`, the file is not valid JSON or you cannot read it, ask the user to describe the profiles instead:
+    for each url, whether it is the Uphold sandbox, Uphold production, a loopback host or another host (the kind only), which auth fields (`clientId`, `clientSecret`, `bearerToken`) `shared` and each profile set (the
     names only), and for each profile whether `environment` is absent, exactly `"sandbox"`, or another value or type.
     Ask only for that category, never the value. An absent `environment` left the profile writable with its
     `create_oauth2_token` token masked, so the migration adds no `readOnly` setting to it, and the profile stays writable. On a host that is neither a sandbox nor a loopback host the server now also refuses the sandbox-only test tools on it: add `"readOnly": false` when that host is a test environment that needs them. `"readOnly": false` also unmasks that token on a sandbox or loopback host, and `"readOnly": true` is only for another value or
     type. Recommending `"readOnly": true` for a profile on a live host is a separate step, after the migration.
 
 2. Work out each profile's new structure from the table. Use placeholders for every secret (`your-client-id`,
-   `your-client-secret`, `your-bearer-token`) and keep the user's own hosts and profile names.
+   `your-client-secret`, `your-bearer-token`) and keep the user's profile names. Keep a host the program printed; for
+   `other host` or `other sandbox host` write a placeholder (`<your-core-host>`, `<your-on-off-ramp-host>`) and tell the
+   user to put their own host there when they copy their secrets across. Never ask them to paste that host in the chat.
 3. Show the new structure in the chat, with placeholders only. The rule at the top still holds: do not create or
    overwrite the existing file. Only if the user explicitly asks you to write it, and only to a path that does not exist
    yet (for example `config.new.json` beside the old file), write the placeholder version there. Never put a real secret
    in what you write.
-4. Tell the user to copy their secrets across into the new file, and to copy the top-level `mode` and `logs` from the old
+4. Tell the user to create the new file readable only by them, the same way as in step 2 (`umask 077` and `touch`, then
+   `chmod 600`), before copying any secret into it. Then tell them to copy their secrets across into the new file, and to copy the top-level `mode` and `logs` from the old
    file unchanged when it has them: their format did not change, a lost `"mode": "explain"` starts the server in
    `execute`, and a lost `logs` turns request logging off. Then tell them to replace the old file with the new one
-   (keeping the old one until it works), run `chmod 600` on it, and restart the server as in step 3: in Claude Code run
+   (keeping the old one until it works), check that it is still `600`, and restart the server as in step 3: in Claude Code run
    `/mcp` and reconnect `uphold-enterprise-api-mcp`; in the Claude desktop app, quit and reopen the app; in any other
    client, restart it or reload its MCP servers.
 5. Call `list_profiles` and confirm each profile shows its APIs (`core`, `onOffRamp`) and the `readOnly` setting you
@@ -270,7 +304,7 @@ A worked example, with placeholders only. Before:
             "environment": "sandbox"
         },
         "live": {
-            "baseUrl": "https://<your-production-host>",
+            "baseUrl": "https://api.enterprise.sandbox.uphold.com",
             "clientId": "your-live-client-id",
             "environment": "production"
         }
@@ -308,8 +342,8 @@ resolved them, and `readOnly` replaces `production`:
                 "clientSecret": "your-client-secret",
                 "userIp": "1.2.3.4"
             },
-            "core": { "url": "https://<your-production-host>/core" },
-            "onOffRamp": { "url": "https://<your-production-host>/on-off-ramp" },
+            "core": { "url": "https://api.enterprise.sandbox.uphold.com/core" },
+            "onOffRamp": { "url": "https://api.enterprise.sandbox.uphold.com/on-off-ramp" },
             "readOnly": true
         }
     }
