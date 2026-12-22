@@ -1,0 +1,18 @@
+# Uphold Agentic Tools
+
+> The official Uphold marketplace of plugins and skills for Claude and other AI agents. Each tool lives in its own folder under `plugins/`. The repository is public; no GitHub account is needed to install from it.
+
+## Install
+
+- Install: follow the [Hub README](README.md) for the current catalog and install path.
+
+## Requirements
+
+Node.js 24 or newer, available on the PATH of the app that starts the server.
+
+## Docs
+
+- [Hub README](README.md): install paths, catalog and troubleshooting.
+- [plugins/](plugins/): one folder per tool, each with its own README that covers what it does, setup and credentials.
+- [AGENTS.md](AGENTS.md): how this repository is organised and which files are generated.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability.
